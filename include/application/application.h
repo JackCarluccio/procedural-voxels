@@ -24,7 +24,7 @@ namespace voxels::application {
 
     class Application {
     public:
-        explicit Application(const Settings& settings);
+        explicit Application();
         ~Application();
 
         Application(const Application&) = delete;
@@ -48,7 +48,6 @@ namespace voxels::application {
         std::unique_ptr<graphics::Renderer> renderer_;
         std::unique_ptr<input::InputManager> input_manager_;
         std::unique_ptr<world::chunk::Manager> chunk_manager_;
-
         
         void Update(float delta_time);
         void Draw();

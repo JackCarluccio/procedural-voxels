@@ -1,12 +1,10 @@
 #pragma once
 
-#include <string>
+#include <filesystem>
 
 namespace voxels::application {
 
-    struct AppSettings {
-        std::string title;
-    };
+    struct AppSettings { };
 
     struct UserSettings {
         bool vsync;
@@ -20,5 +18,7 @@ namespace voxels::application {
         AppSettings app_settings;
         UserSettings user_settings;
     };
+
+    extern Settings ReadSettingsFile(const std::filesystem::path& file_path);
 
 }

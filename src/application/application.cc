@@ -15,8 +15,8 @@
 
 namespace voxels::application {
 
-    Application::Application(const Settings& settings)
-        : settings_(settings),
+    Application::Application()
+        : settings_(ReadSettingsFile("data/settings.json")),
         start_time_(std::chrono::steady_clock::now())
     {
         InitGLFW();
@@ -109,7 +109,7 @@ namespace voxels::application {
             this,
             mode->width,
             mode->height,
-            settings_.app_settings.title,
+            "Voxels",
             primary_monitor
         );
         window_->MakeContextCurrent();
