@@ -15,8 +15,8 @@
 
 namespace voxels::application {
 
-    Application::Application(const Settings& settings)
-        : settings_(settings),
+    Application::Application()
+        : settings_(ReadSettingsFile("data/settings.json")),
         start_time_(std::chrono::steady_clock::now())
     {
         InitGLFW();
@@ -30,7 +30,7 @@ namespace voxels::application {
 
         renderer_ = std::make_unique<graphics::Renderer>();
         input_manager_ = std::make_unique<input::InputManager>(settings_, window_->GetGLFWwindow(), scene_->GetCamera());
-        chunk_manager_ = std::make_unique<world::chunk::Manager>(&scene_->GetCamera());
+        chunk_manager_ = std::make_unique<world::chunk::Manager>(&scene_->GetCamera(), settings_.user_settings.world_radius);
     }
 
     Application::~Application() {
@@ -109,7 +109,7 @@ namespace voxels::application {
             this,
             mode->width,
             mode->height,
-            settings_.app_settings.title,
+            "Voxels",
             primary_monitor
         );
         window_->MakeContextCurrent();

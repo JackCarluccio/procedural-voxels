@@ -5,21 +5,7 @@
 
 int main() {
 	try {
-		voxels::application::Settings settings = {
-			.app_settings {
-				.title = "Voxels",
-			},
-
-			.user_settings {
-				.vsync = false,
-
-				.camera_fov = 90.0f,
-				.camera_speed = 64.0f,
-				.camera_sensitivity = 0.0015f,
-			}
-		};
-
-		voxels::application::Application app(settings);
+		voxels::application::Application app{};
 		app.Init();
 		app.Run();
 	} catch (const std::exception& e) {

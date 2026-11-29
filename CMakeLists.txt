@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.20)
 project(ProceduralVoxels)
 
+# Platform & Architecture Check
+if(NOT (WIN32 OR APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+  message(FATAL_ERROR "Unsupported platform: Windows, Linux, or macOS required.")
+endif()
+
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "64-bit architecture required.")
+endif()
+
 # Standards
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
