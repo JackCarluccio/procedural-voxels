@@ -4,6 +4,8 @@
 
         "camera_fov": 90.0,
         "camera_speed": 64.0,
-        "camera_sensitivity": 0.0015
+        "camera_sensitivity": 0.0015,
+
+        "world_radius": 16
     }
 }

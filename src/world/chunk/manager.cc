@@ -12,8 +12,7 @@
 
 namespace {
 
-    constexpr int RENDER_RADIUS = 16;
-    constexpr int OPERATIONS_PER_UPDATE = 8;
+    constexpr int OPERATIONS_PER_UPDATE = 128;
 
     constexpr glm::ivec2 CHUNK_OFFSETS[8] = {
         glm::ivec2( 1,  0),
@@ -30,10 +29,11 @@ namespace {
 
 namespace voxels::world::chunk {
 
-    Manager::Manager(const graphics::Camera* camera) noexcept
-        : generator_(),
+    Manager::Manager(const graphics::Camera* camera, int world_radius) noexcept
+        : world_radius_(world_radius),
+        generator_(),
         mesher_(),
-        queue_(RENDER_RADIUS, camera)
+        queue_(world_radius, camera)
     {}
 
     void Manager::Init() noexcept {
@@ -199,7 +199,7 @@ namespace voxels::world::chunk {
 
         // Traveling in axis-unaligned directions will alternate player chunk positions perpendicular to direction
         // Causing excess deletion. Add a slight buffer to minimize this effect.
-        int threshold = (RENDER_RADIUS + 1) * (RENDER_RADIUS + 1);
+        int threshold = (world_radius_ + 1) * (world_radius_ + 1);
 
         for (auto it = chunks_.begin(); it != chunks_.end();) {
             auto& position = it->first;

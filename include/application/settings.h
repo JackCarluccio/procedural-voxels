@@ -12,6 +12,8 @@ namespace voxels::application {
         float camera_fov;
         float camera_speed;
         float camera_sensitivity;
+
+        int world_radius;
     };
 
     struct Settings {

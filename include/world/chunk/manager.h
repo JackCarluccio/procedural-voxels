@@ -25,7 +25,7 @@ namespace voxels::world::chunk {
     public:
         typedef std::unordered_map<glm::ivec2, std::unique_ptr<Chunk>, voxels::util::IVec2Hash> ChunkMap;
 
-        explicit Manager(const graphics::Camera* camera) noexcept;
+        explicit Manager(const graphics::Camera* camera, int world_radius) noexcept;
 
         Manager(Manager&&) = delete;
         Manager& operator=(Manager&&) = delete;
@@ -51,6 +51,8 @@ namespace voxels::world::chunk {
         const ChunkMap& GetMap() noexcept { return chunks_; };
 
     private:
+        int world_radius_;
+
         ChunkMap chunks_;
         std::vector<Chunk*> chunks_to_decorate_;
         std::vector<Chunk*> chunks_to_mesh_;
