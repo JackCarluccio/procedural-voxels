@@ -4,6 +4,7 @@
 #include "util/ivec2_hash.h"
 #include "world/chunk/chunk.h"
 #include "world/chunk/generator.h"
+#include "world/chunk/memory_manager.h"
 #include "world/chunk/mesher.h"
 #include "world/chunk/queue.h"
 #include "world/chunk/region.h"
@@ -58,6 +59,7 @@ namespace voxels::world::chunk {
         std::vector<Chunk*> chunks_to_mesh_;
         glm::ivec2 last_chunk_position_;
 
+        MemoryManager memory_manager_;
         Generator generator_;
         Mesher mesher_;
         Queue queue_;

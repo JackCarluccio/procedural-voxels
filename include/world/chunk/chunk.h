@@ -5,7 +5,6 @@
 #include "world/block/block.h"
 #include "world/chunk/stage.h"
 
-#include <array>
 #include <cstdint>
 #include <optional>
 #include <utility>
@@ -37,8 +36,9 @@ namespace voxels::world::chunk {
         }
 
         Chunk() = delete;
-        explicit Chunk(const glm::ivec2& position)
-            { stage_ = Stage::Empty; position_ = position; };
+        explicit Chunk(const glm::ivec2& position, block::Block* blocks)
+            : position_(position), blocks_(blocks), stage_(Stage::Empty)
+        { };
 
         Chunk(const Chunk&) = delete;
         Chunk& operator=(const Chunk&) = delete;
@@ -54,7 +54,7 @@ namespace voxels::world::chunk {
         void SetBlock(int index, block::Block block) noexcept { blocks_[index] = block; }
         void SetBlock(int x, int y, int z, block::Block block) noexcept { SetBlock(ToIndex(x, y, z), block); }
 
-        [[nodiscard]] block::Block* GetBlocksPointer() noexcept { return blocks_.data(); }
+        [[nodiscard]] block::Block* GetBlocksPointer() noexcept { return blocks_; }
 
         [[nodiscard]] glm::ivec2 GetPosition() const noexcept { return position_; }
         [[nodiscard]] int GetX() const noexcept { return position_.x; }
@@ -69,10 +69,10 @@ namespace voxels::world::chunk {
         [[nodiscard]] util::AABB GetAABB() const noexcept { return GetAABB(position_); }
 
     private:
-        Stage stage_;
         glm::ivec2 position_;
+        block::Block* blocks_;
         std::optional<graphics::Mesh> mesh_;
-        std::array<block::Block, CHUNK_VOLUME> blocks_;
+        Stage stage_;
     };
 
 }

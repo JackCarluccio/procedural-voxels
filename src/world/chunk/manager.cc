@@ -106,10 +106,11 @@ namespace voxels::world::chunk {
     }
 
     void Manager::GenerateChunk(const glm::ivec2& position) noexcept {
+        block::Block* blocks = memory_manager_.GetBlockArray();
         auto [it, inserted] = chunks_.emplace(
             std::piecewise_construct,
             std::forward_as_tuple(position),
-            std::forward_as_tuple(std::make_unique<Chunk>(position))
+            std::forward_as_tuple(std::make_unique<Chunk>(position, blocks))
         );
 
         if (!inserted) {
@@ -218,6 +219,7 @@ namespace voxels::world::chunk {
         RemoveChunkFromDecorateQueue(&chunk);
         RemoveChunkFromMeshQueue(&chunk);
         DowngradeNeighbors(chunk, Stage::Shaped);
+        memory_manager_.ReturnBlockArray(chunk.GetBlocksPointer());
         return chunks_.erase(it);
     }
 
