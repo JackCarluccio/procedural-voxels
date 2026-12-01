@@ -38,11 +38,11 @@ namespace voxels::world::chunk {
         void GenerateHeightMap(const Chunk& chunk, uint8_t* height_map) noexcept {
             float chunk_world_x = static_cast<float>(chunk.GetPosition().x * Chunk::WIDTH);
             float chunk_world_z = static_cast<float>(chunk.GetPosition().y * Chunk::WIDTH);
-            alignas(64) float noise_map[Chunk::SLICE_VOLUME] {};
+            alignas(64) float noise_map[BlockArray::SLICE_VOLUME] {};
     
             continentalness_noise_sampler.SampleMap(noise_map, chunk_world_x, chunk_world_z);
 
-            for (int i = 0; i < Chunk::SLICE_VOLUME; i++) {
+            for (int i = 0; i < BlockArray::SLICE_VOLUME; i++) {
                 float noise = noise_map[i];
                 int height = static_cast<int>(
                     continentalness_spline.GetValue(noise) * CONTINENTALNESS_AMPLITUDE
@@ -75,48 +75,50 @@ namespace voxels::world::chunk {
         }
     
         void FillChunk(Chunk& chunk, const uint8_t* height_map) noexcept {
+            auto& blocks = chunk.GetBlockArray();
             // Since block layout follows [y][x][z], we can fill all blocks up to the minimum terrain height with stone.
-            int min_height = *std::min_element(height_map, height_map + Chunk::SLICE_VOLUME);
+            int min_height = *std::min_element(height_map, height_map + BlockArray::SLICE_VOLUME);
             std::memset(
-                chunk.GetBlocksPointer(),
+                blocks.Data(),
                 static_cast<int>(block::Block::Stone),
-                Chunk::SLICE_VOLUME * (min_height + 1)
+                BlockArray::SLICE_VOLUME * (min_height + 1)
             );
     
             // Fill all blocks above the minimum terrain height with air.
             std::memset(
-                chunk.GetBlocksPointer() + (min_height + 1) * Chunk::SLICE_VOLUME,
+                blocks.Data() + (min_height + 1) * BlockArray::SLICE_VOLUME,
                 static_cast<int>(block::Block::Air),
-                (Chunk::HEIGHT - (min_height + 1)) * Chunk::SLICE_VOLUME
+                (Chunk::HEIGHT - (min_height + 1)) * BlockArray::SLICE_VOLUME
             );
 
             for (int x = 0; x < Chunk::WIDTH; x++) {
                 for (int z = 0; z < Chunk::WIDTH; z++) {
                     int terrainHeight = height_map[z + x * Chunk::WIDTH];
                     for (int y = min_height + 1; y <= terrainHeight; y++) {
-                        chunk.SetBlock(x, y, z, block::Block::Stone);
+                        blocks.Set(x, y, z, block::Block::Stone);
                     }
                 }
             }
         }
 
         void DecorateSurfaceBlocks(Chunk& chunk, const uint8_t* height_map, const biome::Biome* biome_map) noexcept {
+            auto& blocks = chunk.GetBlockArray();
             for (int x = 0; x < Chunk::WIDTH; x++) {
                 for (int z = 0; z < Chunk::WIDTH; z++) {
                     int surface_level = height_map[z + x * Chunk::WIDTH];
                     block::Block surface_block = biome::GetSurfaceBlock(biome_map[z + x * Chunk::WIDTH]);
                     block::Block subsurface_block = biome::GetSubsurfaceBlock(biome_map[z + x * Chunk::WIDTH]);
-                    chunk.SetBlock(x, surface_level - 0, z, surface_block);
-                    chunk.SetBlock(x, surface_level - 1, z, subsurface_block);
-                    chunk.SetBlock(x, surface_level - 2, z, subsurface_block);
-                    chunk.SetBlock(x, surface_level - 3, z, subsurface_block);
+                    blocks.Set(x, surface_level - 0, z, surface_block);
+                    blocks.Set(x, surface_level - 1, z, subsurface_block);
+                    blocks.Set(x, surface_level - 2, z, subsurface_block);
+                    blocks.Set(x, surface_level - 3, z, subsurface_block);
                 }
             }
         }
 
         std::vector<biome::Biome> GetUniqueBiomes(const biome::Biome* biome_map) noexcept {
             std::vector<biome::Biome> unique_biomes;
-            for (int i = 0; i < Chunk::SLICE_VOLUME; i++) {
+            for (int i = 0; i < BlockArray::SLICE_VOLUME; i++) {
                 biome::Biome biome = biome_map[i];
                 if (std::find(unique_biomes.begin(), unique_biomes.end(), biome) == unique_biomes.end()) {
                     unique_biomes.push_back(biome);
@@ -165,16 +167,16 @@ namespace voxels::world::chunk {
     }
 
     void Generator::Shape(Chunk& chunk) noexcept {
-        alignas(64) uint8_t height_map[Chunk::SLICE_VOLUME];
+        alignas(64) uint8_t height_map[BlockArray::SLICE_VOLUME];
         GenerateHeightMap(chunk, height_map);
         FillChunk(chunk, height_map);
     }
 
     void Generator::Decorate(Chunk& chunk, Region& region) const noexcept {
-        alignas(64) uint8_t height_map[Chunk::SLICE_VOLUME];
+        alignas(64) uint8_t height_map[BlockArray::SLICE_VOLUME];
         GenerateHeightMap(chunk, height_map);
         
-        alignas(64) biome::Biome biome_map[Chunk::SLICE_VOLUME];
+        alignas(64) biome::Biome biome_map[BlockArray::SLICE_VOLUME];
         GenerateBiomeMap(chunk, biome_map);
 
         DecorateSurfaceBlocks(chunk, height_map, biome_map);

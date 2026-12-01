@@ -35,8 +35,8 @@ namespace voxels::world::feature {
 
         bool IsValidLocation(const chunk::Region& region, int x, int y, int z) noexcept {
             return region.IsInBounds(x, y, z) &&
-                region.GetBlock(x, y, z) == block::Block::Air &&
-                y > 0 && region.GetBlock(x, y - 1, z) != block::Block::Air;
+                region.Get(x, y, z) == block::Block::Air &&
+                y > 0 && region.Get(x, y - 1, z) != block::Block::Air;
         }
 
         Location TakeRandomLocation(std::vector<Location>& locations, int x, int z, int blocks) noexcept {
@@ -78,7 +78,7 @@ namespace voxels::world::feature {
             }
 
             block::Block mineral = GetRandomMineral(chunk, location.x, location.y, location.z);
-            region.SetBlock(location.x, location.y, location.z, mineral);
+            region.Set(location.x, location.y, location.z, mineral);
 
             blocks--;
             AddNeighboringLocations(locations, location);

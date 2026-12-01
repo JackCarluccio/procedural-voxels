@@ -2,7 +2,6 @@
 
 #include "graphics/mesh.h"
 #include "util/aabb.h"
-#include "world/block/block.h"
 #include "world/chunk/stage.h"
 
 #include <cstdint>
@@ -13,21 +12,12 @@
 
 namespace voxels::world::chunk {
 
+    class BlockArray;
+
     class Chunk {
     public:
         static constexpr int WIDTH = 16;
         static constexpr int HEIGHT = 256;
-
-        static constexpr int SLICE_VOLUME = WIDTH * WIDTH;
-        static constexpr int CHUNK_VOLUME = WIDTH * WIDTH * HEIGHT;
-
-        static constexpr int STRIDE_Z = 1;
-        static constexpr int STRIDE_X = WIDTH;
-        static constexpr int STRIDE_Y = WIDTH * WIDTH;
-
-        static constexpr int ToIndex(int x, int y, int z) noexcept {
-            return z + x * WIDTH + y * WIDTH * WIDTH;
-        }
 
         static constexpr util::AABB GetAABB(const glm::ivec2& position) noexcept {
             const glm::vec3 min = glm::vec3(position.x * WIDTH, 0.0f, position.y * WIDTH);
@@ -36,7 +26,7 @@ namespace voxels::world::chunk {
         }
 
         Chunk() = delete;
-        explicit Chunk(const glm::ivec2& position, block::Block* blocks)
+        explicit Chunk(const glm::ivec2& position, BlockArray* blocks)
             : position_(position), blocks_(blocks), stage_(Stage::Empty)
         { };
 
@@ -48,13 +38,8 @@ namespace voxels::world::chunk {
         [[nodiscard]] Stage GetStage() const noexcept { return stage_; }
         void SetStage(Stage stage) noexcept { stage_ = stage; }
 
-        [[nodiscard]] block::Block GetBlock(int index) const noexcept { return blocks_[index]; }
-        [[nodiscard]] block::Block GetBlock(int x, int y, int z) const noexcept { return GetBlock(ToIndex(x, y, z)); }
-
-        void SetBlock(int index, block::Block block) noexcept { blocks_[index] = block; }
-        void SetBlock(int x, int y, int z, block::Block block) noexcept { SetBlock(ToIndex(x, y, z), block); }
-
-        [[nodiscard]] block::Block* GetBlocksPointer() noexcept { return blocks_; }
+        [[nodiscard]] BlockArray& GetBlockArray() noexcept { return *blocks_; }
+        [[nodiscard]] const BlockArray& GetBlockArray() const noexcept { return *blocks_; }
 
         [[nodiscard]] glm::ivec2 GetPosition() const noexcept { return position_; }
         [[nodiscard]] int GetX() const noexcept { return position_.x; }
@@ -70,7 +55,7 @@ namespace voxels::world::chunk {
 
     private:
         glm::ivec2 position_;
-        block::Block* blocks_;
+        BlockArray* blocks_;
         std::optional<graphics::Mesh> mesh_;
         Stage stage_;
     };

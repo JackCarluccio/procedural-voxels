@@ -56,19 +56,19 @@ namespace voxels::world::chunk {
     Region Manager::GetRegion(const glm::ivec2& position) noexcept {
         return Region({{
             {{
-                chunks_.find(position + glm::ivec2(-1, -1))->second.get(),
-                chunks_.find(position + glm::ivec2(-1, 0 ))->second.get(),
-                chunks_.find(position + glm::ivec2(-1, 1 ))->second.get(),
+                &chunks_.find(position + glm::ivec2(-1, -1))->second->GetBlockArray(),
+                &chunks_.find(position + glm::ivec2(-1, 0 ))->second->GetBlockArray(),
+                &chunks_.find(position + glm::ivec2(-1, 1 ))->second->GetBlockArray(),
             }},
             {{
-                chunks_.find(position + glm::ivec2( 0, -1))->second.get(), 
-                chunks_.find(position                     )->second.get(),
-                chunks_.find(position + glm::ivec2( 0, 1 ))->second.get(),
+                &chunks_.find(position + glm::ivec2( 0, -1))->second->GetBlockArray(),
+                &chunks_.find(position                     )->second->GetBlockArray(),
+                &chunks_.find(position + glm::ivec2( 0, 1 ))->second->GetBlockArray(),
             }},
             {{
-                chunks_.find(position + glm::ivec2( 1, -1))->second.get(),
-                chunks_.find(position + glm::ivec2( 1, 0 ))->second.get(),
-                chunks_.find(position + glm::ivec2( 1, 1 ))->second.get(),
+                &chunks_.find(position + glm::ivec2( 1, -1))->second->GetBlockArray(),
+                &chunks_.find(position + glm::ivec2( 1, 0 ))->second->GetBlockArray(),
+                &chunks_.find(position + glm::ivec2( 1, 1 ))->second->GetBlockArray(),
             }},
         }});
     }
@@ -106,7 +106,7 @@ namespace voxels::world::chunk {
     }
 
     void Manager::GenerateChunk(const glm::ivec2& position) noexcept {
-        block::Block* blocks = memory_manager_.GetBlockArray();
+        auto* blocks = memory_manager_.GetBlockArray();
         auto [it, inserted] = chunks_.emplace(
             std::piecewise_construct,
             std::forward_as_tuple(position),
@@ -159,7 +159,7 @@ namespace voxels::world::chunk {
 
     void Manager::MeshChunk(Chunk& chunk) noexcept {
         Region region = GetRegion(chunk);
-        chunk.SetMesh(mesher_.MeshChunk(chunk, region));
+        chunk.SetMesh(mesher_.CreateMesh(chunk.GetBlockArray(), region));
         chunk.SetStage(Stage::Meshed);
     }
 
@@ -219,7 +219,7 @@ namespace voxels::world::chunk {
         RemoveChunkFromDecorateQueue(&chunk);
         RemoveChunkFromMeshQueue(&chunk);
         DowngradeNeighbors(chunk, Stage::Shaped);
-        memory_manager_.ReturnBlockArray(chunk.GetBlocksPointer());
+        memory_manager_.ReturnBlockArray(&chunk.GetBlockArray());
         return chunks_.erase(it);
     }
 

@@ -14,18 +14,18 @@ namespace voxels::world::feature {
 
         bool CanPlaceCactusBlock(const chunk::Region& region, int x, int y, int z) noexcept {
             return region.IsInBounds(x, y, z)
-                && region.GetBlock(x, y, z) == block::Block::Air
-                && region.GetBlock(x + 1, y, z) == block::Block::Air
-                && region.GetBlock(x - 1, y, z) == block::Block::Air
-                && region.GetBlock(x, y, z + 1) == block::Block::Air
-                && region.GetBlock(x, y, z - 1) == block::Block::Air;
+                && region.Get(x, y, z) == block::Block::Air
+                && region.Get(x + 1, y, z) == block::Block::Air
+                && region.Get(x - 1, y, z) == block::Block::Air
+                && region.Get(x, y, z + 1) == block::Block::Air
+                && region.Get(x, y, z - 1) == block::Block::Air;
         }
 
     }
 
     bool Cactus::CanGenerate(const chunk::Region& region, const chunk::Chunk& /*chunk*/, int x, int y, int z) const noexcept {
         return CanPlaceCactusBlock(region, x, y, z)
-            && y > 0 && region.GetBlock(x, y - 1, z) == block::Block::Sand;
+            && y > 0 && region.Get(x, y - 1, z) == block::Block::Sand;
     }
 
     void Cactus::Generate(chunk::Region& region, const chunk::Chunk& chunk, int x, int y, int z) const noexcept {
@@ -35,7 +35,7 @@ namespace voxels::world::feature {
                 break;
             }
 
-            region.SetBlock(x, y + i, z, block::Block::Cactus);
+            region.Set(x, y + i, z, block::Block::Cactus);
         }
     }
 

@@ -20,7 +20,7 @@ namespace voxels::world::feature {
 
         // All blocks in the trunk must be air
         for (int i = 0; i < height; i++) {
-            if (region.GetBlock(x, y + i, z) != block::Block::Air) {
+            if (region.Get(x, y + i, z) != block::Block::Air) {
                 return false;
             }
         }
@@ -29,7 +29,7 @@ namespace voxels::world::feature {
         for (int dy = 0; dy < 2; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    if (region.GetBlock(x + dx, y + height + dy, z + dz) != block::Block::Air) {
+                    if (region.Get(x + dx, y + height + dy, z + dz) != block::Block::Air) {
                         return false;
                     }
                 }
@@ -44,19 +44,19 @@ namespace voxels::world::feature {
 
         // Build trunk
         for (int i = 0; i < height; i++) {
-            region.SetBlock(x, y + i, z, log_block_);
+            region.Set(x, y + i, z, log_block_);
         }
 
         // Build leaves
         for (int dy = 0; dy < 3; dy++) {
             for (int dx = -2; dx <= 2; dx++) {
                 for (int dz = -2; dz <= 2; dz++) {
-                    if (region.GetBlock(x + dx, y + height + dy, z + dz) != block::Block::Air) {
+                    if (region.Get(x + dx, y + height + dy, z + dz) != block::Block::Air) {
                         continue;
                     }
 
                     if (std::abs(dx) + std::abs(dz) + dy <= 3) {
-                        region.SetBlock(x + dx, y + height + dy, z + dz, leaves_block_);
+                        region.Set(x + dx, y + height + dy, z + dz, leaves_block_);
                     }
                 }
             }

@@ -24,8 +24,6 @@ namespace voxels::world::chunk {
         // How many block arrays worth of memory to commit at once.
         // Higher values reduce syscall overhead, but increase runtime cost when committing memory.
         constexpr std::size_t COMMIT_MULTIPLE = 16;
-
-        constexpr std::size_t BLOCK_ARRAY_SIZE = Chunk::CHUNK_VOLUME * sizeof(block::Block);
     
     }
     
@@ -83,7 +81,7 @@ namespace voxels::world::chunk {
         return *this;
     }
 
-    block::Block* MemoryManager::GetBlockArray() noexcept {
+    BlockArray* MemoryManager::GetBlockArray() noexcept {
         std::byte* ptr;
         if (!free_pointers_.empty()) [[likely]] {
             ptr = free_pointers_.back();
@@ -92,10 +90,10 @@ namespace voxels::world::chunk {
             ptr = CommitMoreMemory();
         }
 
-        return reinterpret_cast<block::Block*>(ptr);
+        return reinterpret_cast<BlockArray*>(ptr);
     }
 
-    void MemoryManager::ReturnBlockArray(block::Block* block_array) noexcept {
+    void MemoryManager::ReturnBlockArray(BlockArray* block_array) noexcept {
         free_pointers_.push_back(reinterpret_cast<std::byte*>(block_array));
     }
 
@@ -125,7 +123,7 @@ namespace voxels::world::chunk {
                 return nullptr;
             }
         #else
-            auto result = mprotect(ptr, BLOCK_ARRAY_SIZE * COMMIT_MULTIPLE, PROT_READ | PROT_WRITE);
+            auto result = mprotect(ptr, sizeof(BlockArray) * COMMIT_MULTIPLE, PROT_READ | PROT_WRITE);
             if (result != 0) [[unlikely]] {
                 #ifndef NDEBUG
                     std::error_code ec(errno, std::system_category());
@@ -137,7 +135,7 @@ namespace voxels::world::chunk {
             // Advise the kernel to populate the pages with physical memory.
             // This avoids multiple page faults when accessing the memory for the first time.
             #if defined(MADV_POPULATE_WRITE)
-                auto madvise_result = madvise(ptr, BLOCK_ARRAY_SIZE * COMMIT_MULTIPLE, MADV_POPULATE_WRITE);
+                auto madvise_result = madvise(ptr, sizeof(BlockArray) * COMMIT_MULTIPLE, MADV_POPULATE_WRITE);
                 if (madvise_result != 0) [[unlikely]] {
                     #ifndef NDEBUG
                         std::error_code ec(errno, std::system_category());
@@ -148,11 +146,11 @@ namespace voxels::world::chunk {
             #endif
         #endif
 
-        stack_pointer_ += BLOCK_ARRAY_SIZE * COMMIT_MULTIPLE;
+        stack_pointer_ += sizeof(BlockArray) * COMMIT_MULTIPLE;
 
         // Add all new free pointers in reverse order (lower pointers popped first)
         for (int i = COMMIT_MULTIPLE - 1; i > 0; i--) {
-            free_pointers_.push_back(ptr + BLOCK_ARRAY_SIZE * i);
+            free_pointers_.push_back(ptr + sizeof(BlockArray) * i);
         }
 
         return ptr;

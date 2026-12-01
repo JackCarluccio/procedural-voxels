@@ -3,7 +3,8 @@
 #include <cstddef>
 #include <vector>
 
-#include "world/block/block.h"
+// #include "world/block/block.h"
+#include "world/chunk/block_array.h"
 
 namespace voxels::world::chunk {
 
@@ -17,8 +18,8 @@ namespace voxels::world::chunk {
         MemoryManager(MemoryManager&&) noexcept;
         MemoryManager& operator=(MemoryManager&&) noexcept;
 
-        block::Block* GetBlockArray() noexcept;
-        void ReturnBlockArray(block::Block* block_array) noexcept;
+        BlockArray* GetBlockArray() noexcept;
+        void ReturnBlockArray(BlockArray* block_array) noexcept;
     
     private:
         std::byte* base_pointer_ = nullptr;
