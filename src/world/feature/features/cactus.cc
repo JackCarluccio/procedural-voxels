@@ -7,7 +7,7 @@ namespace voxels::world::feature {
 
     namespace {
 
-        int GetCactusHeight(const chunk::Chunk& chunk, int x, int z) noexcept {
+        int GetCactusHeight(chunk::Chunk& chunk, int x, int z) noexcept {
             uint32_t hash = generation::hash::FeatureHash(x + chunk.GetWorldX(), z + chunk.GetWorldZ());
             return 1 + static_cast<int>(hash % 4);
         }
@@ -23,19 +23,20 @@ namespace voxels::world::feature {
 
     }
 
-    bool Cactus::CanGenerate(const chunk::Region& region, const chunk::Chunk& /*chunk*/, int x, int y, int z) const noexcept {
-        return CanPlaceCactusBlock(region, x, y, z)
-            && y > 0 && region.Get(x, y - 1, z) == block::Block::Sand;
+    bool Cactus::CanGenerate(const Params& params) const noexcept {
+        auto x = params.x, y = params.y, z = params.z;
+        return CanPlaceCactusBlock(params.region, x, y, z)
+            && y > 0 && params.region.Get(x, y - 1, z) == block::Block::Sand;
     }
 
-    void Cactus::Generate(chunk::Region& region, const chunk::Chunk& chunk, int x, int y, int z) const noexcept {
-        int height = GetCactusHeight(chunk, x, z);
+    void Cactus::Generate(Params& params) const noexcept {
+        int height = GetCactusHeight(params.chunk, params.x, params.z);
         for (int i = 0; i < height; ++i) {
-            if (!CanPlaceCactusBlock(region, x, y + i, z)) {
+            if (!CanPlaceCactusBlock(params.region, params.x, params.y + i, params.z)) {
                 break;
             }
 
-            region.Set(x, y + i, z, block::Block::Cactus);
+            params.region.Set(params.x, params.y + i, params.z, block::Block::Cactus);
         }
     }
 

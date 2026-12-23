@@ -4,13 +4,20 @@
 #include "world/chunk/region.h"
 
 namespace voxels::world::feature {
+    
+    struct Params {
+        chunk::Region region;
+        chunk::Chunk& chunk;
+        chunk::BlockArray& blocks;
+        int x, y, z;
+    };
 
     class Feature {
     public:
         virtual ~Feature() = default;
 
-        [[nodiscard]] virtual bool CanGenerate(const chunk::Region& region, const chunk::Chunk& chunk, int x, int y, int z) const noexcept = 0;
-        virtual void Generate(chunk::Region& region, const chunk::Chunk& chunk, int x, int y, int z) const noexcept = 0;
+        [[nodiscard]] virtual bool CanGenerate(const Params& params) const noexcept = 0;
+        virtual void Generate(Params& params) const noexcept = 0;
 
     };
 
