@@ -153,9 +153,9 @@ namespace voxels::world::chunk {
     }
 
     void Mesher::MeshInterior(const BlockArray& blocks) noexcept {
-        for (int y = 1; y < Chunk::HEIGHT - 1; y++) {
-            for (int x = 1; x < Chunk::WIDTH - 1; x++) {
-                for (int z = 1; z < Chunk::WIDTH - 1; z++) {
+        for (int y = 1; y < Id::HEIGHT - 1; y++) {
+            for (int x = 1; x < Id::WIDTH - 1; x++) {
+                for (int z = 1; z < Id::WIDTH - 1; z++) {
                     int index = BlockArray::Index(x, y, z);
                     Block block = blocks[index];
                     if (block == Block::Air) {
@@ -181,8 +181,8 @@ namespace voxels::world::chunk {
     }
 
     void Mesher::MeshExterior(const BlockArray& blocks, const Region& region) noexcept {
-        for (int y = 1; y < Chunk::HEIGHT - 1; y++) {
-            for (int z = 0; z < Chunk::WIDTH; z++) {
+        for (int y = 1; y < Id::HEIGHT - 1; y++) {
+            for (int z = 0; z < Id::WIDTH; z++) {
                 int index = BlockArray::Index(0, y, z);
                 Block block = blocks[index];
                 if (block == Block::Air) {
@@ -205,32 +205,32 @@ namespace voxels::world::chunk {
             }
         }
 
-        for (int y = 1; y < Chunk::HEIGHT - 1; y++) {
-            for (int z = 0; z < Chunk::WIDTH; z++) {
-                int index = BlockArray::Index(Chunk::WIDTH - 1, y, z);
+        for (int y = 1; y < Id::HEIGHT - 1; y++) {
+            for (int z = 0; z < Id::WIDTH; z++) {
+                int index = BlockArray::Index(Id::WIDTH - 1, y, z);
                 Block block = blocks[index];
                 if (block == Block::Air) {
                     continue;
                 }
 
-                bool negZ = region.Get(Chunk::WIDTH - 1,     y, z - 1) == Block::Air;
-                bool posZ = region.Get(Chunk::WIDTH - 1,     y, z + 1) == Block::Air;
-                bool negX = blocks.Get(Chunk::WIDTH - 2,     y, z    ) == Block::Air;
-                bool posX = region.Get(Chunk::WIDTH    ,     y, z    ) == Block::Air;
-                bool negY = blocks.Get(Chunk::WIDTH - 1, y - 1, z    ) == Block::Air;
-                bool posY = blocks.Get(Chunk::WIDTH - 1, y + 1, z    ) == Block::Air;
+                bool negZ = region.Get(Id::WIDTH - 1,     y, z - 1) == Block::Air;
+                bool posZ = region.Get(Id::WIDTH - 1,     y, z + 1) == Block::Air;
+                bool negX = blocks.Get(Id::WIDTH - 2,     y, z    ) == Block::Air;
+                bool posX = region.Get(Id::WIDTH    ,     y, z    ) == Block::Air;
+                bool negY = blocks.Get(Id::WIDTH - 1, y - 1, z    ) == Block::Air;
+                bool posY = blocks.Get(Id::WIDTH - 1, y + 1, z    ) == Block::Air;
 
-                if (negZ) AddFace(region, Chunk::WIDTH - 1, y, z, Face::NegZ, block);
-                if (posZ) AddFace(region, Chunk::WIDTH - 1, y, z, Face::PosZ, block);
-                if (negX) AddFace(region, Chunk::WIDTH - 1, y, z, Face::NegX, block);
-                if (posX) AddFace(region, Chunk::WIDTH - 1, y, z, Face::PosX, block);
-                if (negY) AddFace(region, Chunk::WIDTH - 1, y, z, Face::NegY, block);
-                if (posY) AddFace(region, Chunk::WIDTH - 1, y, z, Face::PosY, block);
+                if (negZ) AddFace(region, Id::WIDTH - 1, y, z, Face::NegZ, block);
+                if (posZ) AddFace(region, Id::WIDTH - 1, y, z, Face::PosZ, block);
+                if (negX) AddFace(region, Id::WIDTH - 1, y, z, Face::NegX, block);
+                if (posX) AddFace(region, Id::WIDTH - 1, y, z, Face::PosX, block);
+                if (negY) AddFace(region, Id::WIDTH - 1, y, z, Face::NegY, block);
+                if (posY) AddFace(region, Id::WIDTH - 1, y, z, Face::PosY, block);
             }
         }
 
-        for (int y = 1; y < Chunk::HEIGHT - 1; y++) {
-            for (int x = 0; x < Chunk::WIDTH; x++) {
+        for (int y = 1; y < Id::HEIGHT - 1; y++) {
+            for (int x = 0; x < Id::WIDTH; x++) {
                 int index = BlockArray::Index(x, y, 0);
                 Block block = blocks[index];
                 if (block == Block::Air) {
@@ -253,46 +253,46 @@ namespace voxels::world::chunk {
             }
         }
 
-        for (int y = 1; y < Chunk::HEIGHT - 1; y++) {
-            for (int x = 0; x < Chunk::WIDTH; x++) {
-                int index = BlockArray::Index(x, y, Chunk::WIDTH - 1);
+        for (int y = 1; y < Id::HEIGHT - 1; y++) {
+            for (int x = 0; x < Id::WIDTH; x++) {
+                int index = BlockArray::Index(x, y, Id::WIDTH - 1);
                 Block block = blocks[index];
                 if (block == Block::Air) {
                     continue;
                 }
 
-                bool negZ = blocks.Get(x    , y    , Chunk::WIDTH - 2) == Block::Air;
-                bool posZ = region.Get(x    , y    , Chunk::WIDTH    ) == Block::Air;
-                bool negX = region.Get(x - 1, y    , Chunk::WIDTH - 1) == Block::Air;
-                bool posX = region.Get(x + 1, y    , Chunk::WIDTH - 1) == Block::Air;
-                bool negY = blocks.Get(x    , y - 1, Chunk::WIDTH - 1) == Block::Air;
-                bool posY = blocks.Get(x    , y + 1, Chunk::WIDTH - 1) == Block::Air;
+                bool negZ = blocks.Get(x    , y    , Id::WIDTH - 2) == Block::Air;
+                bool posZ = region.Get(x    , y    , Id::WIDTH    ) == Block::Air;
+                bool negX = region.Get(x - 1, y    , Id::WIDTH - 1) == Block::Air;
+                bool posX = region.Get(x + 1, y    , Id::WIDTH - 1) == Block::Air;
+                bool negY = blocks.Get(x    , y - 1, Id::WIDTH - 1) == Block::Air;
+                bool posY = blocks.Get(x    , y + 1, Id::WIDTH - 1) == Block::Air;
 
-                if (negZ) AddFace(region, x, y, Chunk::WIDTH - 1, Face::NegZ, block);
-                if (posZ) AddFace(region, x, y, Chunk::WIDTH - 1, Face::PosZ, block);
-                if (negX) AddFace(region, x, y, Chunk::WIDTH - 1, Face::NegX, block);
-                if (posX) AddFace(region, x, y, Chunk::WIDTH - 1, Face::PosX, block);
-                if (negY) AddFace(region, x, y, Chunk::WIDTH - 1, Face::NegY, block);
-                if (posY) AddFace(region, x, y, Chunk::WIDTH - 1, Face::PosY, block);
+                if (negZ) AddFace(region, x, y, Id::WIDTH - 1, Face::NegZ, block);
+                if (posZ) AddFace(region, x, y, Id::WIDTH - 1, Face::PosZ, block);
+                if (negX) AddFace(region, x, y, Id::WIDTH - 1, Face::NegX, block);
+                if (posX) AddFace(region, x, y, Id::WIDTH - 1, Face::PosX, block);
+                if (negY) AddFace(region, x, y, Id::WIDTH - 1, Face::NegY, block);
+                if (posY) AddFace(region, x, y, Id::WIDTH - 1, Face::PosY, block);
             }
         }
     
     }
 
     void Mesher::MeshTop(const BlockArray& blocks, const Region& region) noexcept {
-        for (int x = 0; x < Chunk::WIDTH; x++) {
-            for (int z = 0; z < Chunk::WIDTH; z++) {
-                int index = BlockArray::Index(x, Chunk::HEIGHT - 1, z);
+        for (int x = 0; x < Id::WIDTH; x++) {
+            for (int z = 0; z < Id::WIDTH; z++) {
+                int index = BlockArray::Index(x, Id::HEIGHT - 1, z);
                 Block block = blocks[index];
                 if (block == Block::Air) {
                     continue;
                 }
 
-                bool negZ = region.Get(x    , Chunk::HEIGHT - 1, z - 1) == Block::Air;
-                bool posZ = region.Get(x    , Chunk::HEIGHT - 1, z + 1) == Block::Air;
-                bool negX = region.Get(x - 1, Chunk::HEIGHT - 1, z    ) == Block::Air;
-                bool posX = region.Get(x + 1, Chunk::HEIGHT - 1, z    ) == Block::Air;
-                bool negY = blocks.Get(x    , Chunk::HEIGHT - 2, z    ) == Block::Air;
+                bool negZ = region.Get(x    , Id::HEIGHT - 1, z - 1) == Block::Air;
+                bool posZ = region.Get(x    , Id::HEIGHT - 1, z + 1) == Block::Air;
+                bool negX = region.Get(x - 1, Id::HEIGHT - 1, z    ) == Block::Air;
+                bool posX = region.Get(x + 1, Id::HEIGHT - 1, z    ) == Block::Air;
+                bool negY = blocks.Get(x    , Id::HEIGHT - 2, z    ) == Block::Air;
 
                 // No ambient occlusion since it would require blocks above the chunk
                 if (negZ) AddFace(index, Face::NegZ, block);
@@ -306,8 +306,8 @@ namespace voxels::world::chunk {
     }
 
     void Mesher::MeshBottom(const BlockArray& blocks, const Region& region) noexcept {
-        for (int x = 0; x < Chunk::WIDTH; x++) {
-            for (int z = 0; z < Chunk::WIDTH; z++) {
+        for (int x = 0; x < Id::WIDTH; x++) {
+            for (int z = 0; z < Id::WIDTH; z++) {
                 int index = BlockArray::Index(x, 0, z);
                 Block block = blocks[index];
                 if (block == Block::Air) {

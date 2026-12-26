@@ -3,7 +3,7 @@
 #include "graphics/camera.h"
 #include "util/aabb.h"
 #include "util/frustum.h"
-#include "world/chunk/chunk.h"
+#include "world/chunk/id.h"
 
 #include <algorithm>
 #include <vector>
@@ -30,12 +30,12 @@ namespace voxels::world::chunk {
                     continue;
                 }
 
-                util::AABB chunk_aabb = Chunk::GetAABB(chunk_position + glm::ivec2(x, y));
+                util::AABB chunk_aabb = Id::GetAABB(chunk_position.x + x, chunk_position.y + y);
                 // Expand the AABB since we have two 2 rings of chunk states before chunks can mesh
-                chunk_aabb.min.x -= 2.0f * Chunk::WIDTH;
-                chunk_aabb.min.z -= 2.0f * Chunk::WIDTH;
-                chunk_aabb.max.x += 2.0f * Chunk::WIDTH;
-                chunk_aabb.max.z += 2.0f * Chunk::WIDTH;
+                chunk_aabb.min.x -= 2.0f * Id::WIDTH;
+                chunk_aabb.min.z -= 2.0f * Id::WIDTH;
+                chunk_aabb.max.x += 2.0f * Id::WIDTH;
+                chunk_aabb.max.z += 2.0f * Id::WIDTH;
                 if (!frustum.ContainsAABB(chunk_aabb)) {
                     continue;
                 }

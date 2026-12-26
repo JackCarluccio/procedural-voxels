@@ -75,7 +75,7 @@ namespace voxels::application {
     }
 
     void Application::Draw() {
-        renderer_->Draw(*scene_, chunk_manager_->GetMap());
+        renderer_->Draw(*scene_, *chunk_manager_);
         window_->SwapBuffers();
     }
 
@@ -129,6 +129,7 @@ namespace voxels::application {
             0.1f,
             5000.0f
         );
+        camera.SetPosition(glm::vec3(0.0f, 250.0f, 0.0f));
 
         graphics::Skybox skybox(graphics::Color(143, 217, 251));
 

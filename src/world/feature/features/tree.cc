@@ -8,15 +8,15 @@ namespace voxels::world::feature {
 
     namespace {
 
-        int GetTrunkHeight(const chunk::Chunk& chunk, int x, int z) noexcept {
-            uint32_t hash = generation::hash::FeatureHash(x + chunk.GetWorldX(), z + chunk.GetWorldZ());
+        int GetTrunkHeight(const chunk::Id id, int x, int z) noexcept {
+            uint32_t hash = generation::hash::FeatureHash(x + id.GetWorldX(), z + id.GetWorldZ());
             return 2 + static_cast<int>(hash % 4);
         }
 
     }
 
     bool Tree::CanGenerate(const Params& params) const noexcept {
-        int height = GetTrunkHeight(params.chunk, params.x, params.z);
+        int height = GetTrunkHeight(params.id, params.x, params.z);
 
         // All blocks in the trunk must be air
         for (int i = 0; i < height; i++) {
@@ -40,7 +40,7 @@ namespace voxels::world::feature {
     }
 
     void Tree::Generate(Params& params) const noexcept {
-        int height = GetTrunkHeight(params.chunk, params.x, params.z);
+        int height = GetTrunkHeight(params.id, params.x, params.z);
 
         // Build trunk
         for (int i = 0; i < height; i++) {

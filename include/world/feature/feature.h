@@ -1,13 +1,13 @@
 #pragma once
 
-#include "world/chunk/chunk.h"
+#include "world/chunk/id.h"
 #include "world/chunk/region.h"
 
 namespace voxels::world::feature {
     
     struct Params {
         chunk::Region region;
-        chunk::Chunk& chunk;
+        chunk::Id id;
         chunk::BlockArray& blocks;
         int x, y, z;
     };

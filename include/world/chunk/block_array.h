@@ -1,7 +1,7 @@
 #pragma once
 
 #include "world/block/block.h"
-#include "world/chunk/chunk.h"
+#include "world/chunk/id.h"
 
 namespace voxels::world::chunk {
 
@@ -11,11 +11,11 @@ namespace voxels::world::chunk {
         using const_iterator = const block::Block*;
 
         static constexpr int STRIDE_Z = 1;
-        static constexpr int STRIDE_X = Chunk::WIDTH;
-        static constexpr int STRIDE_Y = Chunk::WIDTH * Chunk::WIDTH;
+        static constexpr int STRIDE_X = Id::WIDTH;
+        static constexpr int STRIDE_Y = Id::WIDTH * Id::WIDTH;
 
-        static constexpr int SLICE_VOLUME = Chunk::WIDTH * Chunk::WIDTH;
-        static constexpr int VOLUME = Chunk::WIDTH * Chunk::WIDTH * Chunk::HEIGHT;
+        static constexpr int SLICE_VOLUME = Id::WIDTH * Id::WIDTH;
+        static constexpr int VOLUME = Id::WIDTH * Id::WIDTH * Id::HEIGHT;
 
         static constexpr int Index(int x, int y, int z) noexcept {
             return z * STRIDE_Z + x * STRIDE_X + y * STRIDE_Y;

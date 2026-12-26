@@ -31,44 +31,47 @@ namespace voxels::world::chunk {
 
     Manager::Manager(const graphics::Camera* camera, int world_radius) noexcept
         : world_radius_(world_radius),
+        stages_(world_radius * 2 + 1, Stage::Empty),
+        block_arrays_(world_radius * 2 + 1),
+        meshes_(world_radius * 2 + 1),
         generator_(),
         mesher_(),
         queue_(world_radius, camera)
-    {}
+    { }
 
     void Manager::Init() noexcept {
         generator_.Init();
     }
 
     void Manager::Update(const glm::vec3& player_position) noexcept {
-        const glm::ivec2 player_chunk_position = glm::ivec2(
-            static_cast<int>(std::floor(player_position.x / Chunk::WIDTH)),
-            static_cast<int>(std::floor(player_position.z / Chunk::WIDTH))
+        const glm::ivec2 new_focus = glm::ivec2(
+            static_cast<int>(std::floor(player_position.x / Id::WIDTH)),
+            static_cast<int>(std::floor(player_position.z / Id::WIDTH))
         );
 
-        queue_.Update(player_chunk_position);
-        DeleteChunks(player_chunk_position);
+        queue_.Update(new_focus);
+        DeleteChunks(focus_, new_focus);
         CreateChunks();
 
-        last_chunk_position_ = player_chunk_position;
+        focus_ = new_focus;
     }
 
-    Region Manager::GetRegion(const glm::ivec2& position) noexcept {
+    Region Manager::GetRegion(int x, int y) noexcept {
         return Region({{
             {{
-                &chunks_.find(position + glm::ivec2(-1, -1))->second->GetBlockArray(),
-                &chunks_.find(position + glm::ivec2(-1, 0 ))->second->GetBlockArray(),
-                &chunks_.find(position + glm::ivec2(-1, 1 ))->second->GetBlockArray(),
+                block_arrays_.Get(x - 1, y - 1),
+                block_arrays_.Get(x - 1, y    ),
+                block_arrays_.Get(x - 1, y + 1),
             }},
             {{
-                &chunks_.find(position + glm::ivec2( 0, -1))->second->GetBlockArray(),
-                &chunks_.find(position                     )->second->GetBlockArray(),
-                &chunks_.find(position + glm::ivec2( 0, 1 ))->second->GetBlockArray(),
+                block_arrays_.Get(x    , y - 1),
+                block_arrays_.Get(x    , y    ),
+                block_arrays_.Get(x    , y + 1),
             }},
             {{
-                &chunks_.find(position + glm::ivec2( 1, -1))->second->GetBlockArray(),
-                &chunks_.find(position + glm::ivec2( 1, 0 ))->second->GetBlockArray(),
-                &chunks_.find(position + glm::ivec2( 1, 1 ))->second->GetBlockArray(),
+                block_arrays_.Get(x + 1, y - 1),
+                block_arrays_.Get(x + 1, y    ),
+                block_arrays_.Get(x + 1, y + 1),
             }},
         }});
     }
@@ -77,26 +80,26 @@ namespace voxels::world::chunk {
         int operations = 0;
         while (operations < OPERATIONS_PER_UPDATE) {
             if (!chunks_to_mesh_.empty()) {
-                Chunk* chunk = chunks_to_mesh_.back();
+                Id id = chunks_to_mesh_.back();
                 chunks_to_mesh_.pop_back();
                 operations++;
-                MeshChunk(*chunk);
+                MeshChunk(id);
             } else if (!chunks_to_decorate_.empty()) {
-                Chunk* chunk = chunks_to_decorate_.back();
+                Id id = chunks_to_decorate_.back();
                 chunks_to_decorate_.pop_back();
                 operations++;
-                DecorateChunk(*chunk);
+                DecorateChunk(id);
             } else if (!queue_.IsEmpty()) {
                 do {
                     // Checking if the chunk exists now spreads out the cost of
                     // checking all chunks when the queue is updated over multiple frames
                     glm::ivec2 position = queue_.Pop();
-                    if (HasChunk(position)) {
+                    if (Exists(position.x, position.y)) {
                         continue;
                     }
 
                     operations++;
-                    GenerateChunk(position);
+                    GenerateChunk(Id{position.x, position.y});
                     break;
                 } while (!queue_.IsEmpty());
             } else {
@@ -105,72 +108,62 @@ namespace voxels::world::chunk {
         }
     }
 
-    void Manager::GenerateChunk(const glm::ivec2& position) noexcept {
-        auto* blocks = memory_manager_.GetBlockArray();
-        auto [it, inserted] = chunks_.emplace(
-            std::piecewise_construct,
-            std::forward_as_tuple(position),
-            std::forward_as_tuple(std::make_unique<Chunk>(position, blocks))
-        );
-
-        if (!inserted) {
-            return;
-        }
-
-        ShapeChunk(*it->second);
+    void Manager::GenerateChunk(Id id) noexcept {
+        SetStage(id, Stage::Empty);
+        SetBlockArray(id, memory_manager_.GetBlockArray());
+        ShapeChunk(id);
     }
 
-    void Manager::ShapeChunk(Chunk& chunk) noexcept {
-        generator_.Shape(chunk);
-        chunk.SetStage(Stage::Shaped);
+    void Manager::ShapeChunk(Id id) noexcept {
+        generator_.Shape(id, GetBlockArray(id));
+        SetStage(id, Stage::Shaped);
 
-        if (IsDecoratable(chunk)) {
-            chunks_to_decorate_.push_back(&chunk);
+        if (IsDecoratable(id)) {
+            chunks_to_decorate_.push_back(id);
         }
 
         // Now that this chunk is shaped, some if its neighbors may be decoratable
         for (const auto& offset : CHUNK_OFFSETS) {
-            auto it = chunks_.find(chunk.GetPosition() + offset);
-            if (it != chunks_.end() && IsDecoratable(*it->second)) {
-                chunks_to_decorate_.push_back(it->second.get());
+            bool within_bounds = WithinSquareBounds(id.GetX() + offset.x, id.GetZ() + offset.y);
+            bool decoratable = IsDecoratable(Id{id, offset.x, offset.y});
+            if (within_bounds && decoratable) {
+                chunks_to_decorate_.push_back(Id{id, offset.x, offset.y});
             }
         }
     }
 
-    void Manager::DecorateChunk(Chunk& chunk) noexcept {
-        Region region = GetRegion(chunk);
-        generator_.Decorate(chunk, region);
-        chunk.SetStage(Stage::Decorated);
+    void Manager::DecorateChunk(Id id) noexcept {
+        Region region = GetRegion(id);
+        generator_.Decorate(id, GetBlockArray(id), region);
+        SetStage(id, Stage::Decorated);
 
-        if (IsMeshable(chunk)) {
-            chunks_to_mesh_.push_back(&chunk);
+        if (IsMeshable(id)) {
+            chunks_to_mesh_.push_back(id);
         }
 
         // Now that this chunk is decorated, some if its neighbors may be meshable
         for (const auto& offset : CHUNK_OFFSETS) {
-            auto it = chunks_.find(chunk.GetPosition() + offset);
-            if (it == chunks_.end() || !IsMeshable(*it->second)) {
-                continue;
+            bool within_bounds = WithinSquareBounds(id.GetX() + offset.x, id.GetZ() + offset.y);
+            bool meshable = IsMeshable(Id{id, offset.x, offset.y});
+            if (within_bounds && meshable) {
+                chunks_to_mesh_.push_back(Id{id, offset.x, offset.y});
             }
-
-            chunks_to_mesh_.push_back(it->second.get());
         }
     }
 
-    void Manager::MeshChunk(Chunk& chunk) noexcept {
-        Region region = GetRegion(chunk);
-        chunk.SetMesh(mesher_.CreateMesh(chunk.GetBlockArray(), region));
-        chunk.SetStage(Stage::Meshed);
+    void Manager::MeshChunk(Id id) noexcept {
+        Region region = GetRegion(id);
+        SetMesh(id, mesher_.CreateMesh(GetBlockArray(id), region));
+        SetStage(id, Stage::Meshed);
     }
 
-    bool Manager::IsDecoratable(const Chunk& chunk) const noexcept {
-        if (chunk.GetStage() != Stage::Shaped) {
+    bool Manager::IsDecoratable(Id id) const noexcept {
+        if (GetStage(id) != Stage::Shaped) {
             return false;
         }
 
         for (const auto& offset : CHUNK_OFFSETS) {
-            auto other_chunk = chunks_.find(chunk.GetPosition() + offset);
-            if (other_chunk == chunks_.end() || other_chunk->second->GetStage() < Stage::Shaped) {
+            if (GetStage(Id{id, offset.x, offset.y}) < Stage::Shaped) {
                 return false;
             }
         }
@@ -178,14 +171,13 @@ namespace voxels::world::chunk {
         return true;
     }
 
-    bool Manager::IsMeshable(const Chunk& chunk) const noexcept {
-        if (chunk.GetStage() != Stage::Decorated) {
+    bool Manager::IsMeshable(Id id) const noexcept {
+        if (GetStage(id) != Stage::Decorated) {
             return false;
         }
 
         for (const auto& offset : CHUNK_OFFSETS) {
-            auto other_chunk = chunks_.find(chunk.GetPosition() + offset);
-            if (other_chunk == chunks_.end() || other_chunk->second->GetStage() < Stage::Decorated) {
+            if (GetStage(Id{id, offset.x, offset.y}) < Stage::Decorated) {
                 return false;
             }
         }
@@ -193,88 +185,86 @@ namespace voxels::world::chunk {
         return true;
     }
 
-    void Manager::DeleteChunks(const glm::ivec2& player_chunk_position) noexcept {
-        if (player_chunk_position == last_chunk_position_) {
+    void Manager::DeleteChunks(const glm::ivec2& old_focus, const glm::ivec2& new_focus) noexcept {
+        if (old_focus == new_focus) {
             return;
         }
 
-        // Traveling in axis-unaligned directions will alternate player chunk positions perpendicular to direction
-        // Causing excess deletion. Add a slight buffer to minimize this effect.
-        int threshold = (world_radius_ + 1) * (world_radius_ + 1);
+        for (int i = 0; i < static_cast<int>(stages_.GetSize()); i++) {
+            if (stages_.Get(i) == Stage::Empty) {
+                continue;
+            }
 
-        for (auto it = chunks_.begin(); it != chunks_.end();) {
-            auto& position = it->first;
-            int dx = position.x - player_chunk_position.x;
-            int dz = position.y - player_chunk_position.y;
-            if (dx * dx + dz * dz > threshold) {
-                it = DeleteChunk(it);
-            } else {
-                ++it;
+            Id id = IndexToId(i, old_focus);
+            int distance_x = id.GetX() - new_focus.x;
+            int distance_z = id.GetZ() - new_focus.y;
+            int distance_squared = distance_x * distance_x + distance_z * distance_z;
+            if (distance_squared > world_radius_ * world_radius_) {
+                DeleteChunk(id);
             }
         }
     }
 
-    Manager::ChunkMap::iterator Manager::DeleteChunk(ChunkMap::iterator it) noexcept {
-        Chunk& chunk = *it->second;
-        RemoveChunkFromDecorateQueue(&chunk);
-        RemoveChunkFromMeshQueue(&chunk);
-        DowngradeNeighbors(chunk, Stage::Shaped);
-        memory_manager_.ReturnBlockArray(&chunk.GetBlockArray());
-        return chunks_.erase(it);
+    void Manager::DeleteChunk(Id id) noexcept {
+        RemoveChunkFromDecorateQueue(id);
+        RemoveChunkFromMeshQueue(id);
+        DowngradeNeighbors(id, Stage::Shaped);
+        memory_manager_.ReturnBlockArray(&GetBlockArray(id));
+        SetStage(id, Stage::Empty);
     }
 
-    void Manager::RemoveChunkFromDecorateQueue(Chunk* chunk) noexcept {
-        auto it = std::ranges::find(chunks_to_decorate_, chunk);
+    void Manager::RemoveChunkFromDecorateQueue(Id id) noexcept {
+        auto it = std::ranges::find(chunks_to_decorate_, id);
         if (it != chunks_to_decorate_.end()) {
             chunks_to_decorate_.erase(it);
         }
     }
 
-    void Manager::RemoveChunkFromMeshQueue(Chunk* chunk) noexcept {
-        auto it = std::ranges::find(chunks_to_mesh_, chunk);
+    void Manager::RemoveChunkFromMeshQueue(Id id) noexcept {
+        auto it = std::ranges::find(chunks_to_mesh_, id);
         if (it != chunks_to_mesh_.end()) {
             chunks_to_mesh_.erase(it);
         }
     }
 
-    void Manager::DowngradeNeighbors(Chunk& chunk, Stage max_stage) noexcept {
+    void Manager::DowngradeNeighbors(Id id, Stage max_stage) noexcept {
         for (const auto& offset : CHUNK_OFFSETS) {
-            auto it = chunks_.find(chunk.GetPosition() + offset);
-            if (it == chunks_.end()) {
+            if (!WithinSquareBounds(id.GetX() + offset.x, id.GetZ() + offset.y)) {
                 continue;
             }
 
-            bool downgraded = Downgrade(*it->second, max_stage);
+            auto neighbor_id = Id{id, offset.x, offset.y};
+            bool downgraded = Downgrade(neighbor_id, max_stage);
             if (downgraded) {
-                DowngradeNeighbors(*it->second, NextStage(max_stage));
+                DowngradeNeighbors(neighbor_id, NextStage(max_stage));
             }
         }
     }
 
-    bool Manager::Downgrade(Chunk& chunk, Stage max_stage) noexcept {
-        Stage stage = chunk.GetStage();
+    bool Manager::Downgrade(Id id, Stage max_stage) noexcept {
+        Stage stage = GetStage(id);
 
         // If Downgrade() is called on a chunk, its because one of its 8 neighbors have been downgraded.
         // That means this chunk no longer meets the requirements to advance to its next stage.
         // So, remove it from any processing queues regardless if we're actually downgrading this chunk
         if (stage == Stage::Decorated) {
-            RemoveChunkFromMeshQueue(&chunk);
+            RemoveChunkFromMeshQueue(id);
         } else if (stage == Stage::Shaped) {
-            RemoveChunkFromDecorateQueue(&chunk);
+            RemoveChunkFromDecorateQueue(id);
         }
 
         if (stage <= max_stage) {
             return false;
         }
 
-        chunk.DeleteMesh(); // Safe to call regardless if the mesh exists
+        GetMesh(id).reset(); // Safe to call regardless if the mesh exists
 
         if (max_stage < Stage::Decorated) {
-            // Remove decorations by re-shaping the chunk
-            generator_.Shape(chunk);
+            // Remove decorations by re-shaping the id
+            generator_.Shape(id, GetBlockArray(id));
         }
 
-        chunk.SetStage(max_stage);
+        SetStage(id, max_stage);
         return true;
     }
 

@@ -1,6 +1,6 @@
 #include "world/chunk/memory_manager.h"
 
-#include "world/chunk/chunk.h"
+#include "world/chunk/id.h"
 #include "application/platform.h"
 
 #include <iostream>

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "world/chunk/chunk.h"
+#include "world/chunk/block_array.h"
+#include "world/chunk/id.h"
 #include "world/chunk/region.h"
 
 namespace voxels::world::chunk {
@@ -16,8 +17,8 @@ namespace voxels::world::chunk {
 
         void Init();
 
-        void Shape(Chunk& chunk) noexcept;
-        void Decorate(Chunk& chunk, Region& region) const noexcept;
+        void Shape(Id id, BlockArray& block_array) const noexcept;
+        void Decorate(Id id, BlockArray& block_array, Region& region) const noexcept;
     };
 
 }

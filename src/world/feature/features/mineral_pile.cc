@@ -19,13 +19,13 @@ namespace voxels::world::feature {
             block::Block::Granite
         };
 
-        block::Block GetRandomMineral(const chunk::Chunk& chunk, int x, int y, int z) noexcept {
-            uint32_t hash = generation::hash::FeatureHash(x + chunk.GetWorldX(), y, z + chunk.GetWorldZ());
+        block::Block GetRandomMineral(chunk::Id id, int x, int y, int z) noexcept {
+            uint32_t hash = generation::hash::FeatureHash(x + id.GetWorldX(), y, z + id.GetWorldZ());
             return mineral_blocks[static_cast<int>(hash % mineral_blocks.size())];
         }
 
-        int GetBlockCount(const chunk::Chunk& chunk, int x, int z) noexcept {
-            uint32_t hash = generation::hash::FeatureHash(x + chunk.GetWorldX(), z + chunk.GetWorldZ());
+        int GetBlockCount(chunk::Id id, int x, int z) noexcept {
+            uint32_t hash = generation::hash::FeatureHash(x + id.GetWorldX(), z + id.GetWorldZ());
             return 3 + static_cast<int>(hash % 30);
         }
 
@@ -34,7 +34,7 @@ namespace voxels::world::feature {
         };
 
         bool IsValidLocation(const chunk::Region& region, int x, int y, int z) noexcept {
-            return region.IsInBounds(x, y, z) &&
+            return region.InBounds(x, y, z) &&
                 region.Get(x, y, z) == block::Block::Air &&
                 y > 0 && region.Get(x, y - 1, z) != block::Block::Air;
         }
@@ -66,7 +66,7 @@ namespace voxels::world::feature {
     }
 
     void MineralPile::Generate(Params& params) const noexcept {
-        int blocks = GetBlockCount(params.chunk, params.x, params.z);
+        int blocks = GetBlockCount(params.id, params.x, params.z);
         std::vector<Location> locations;
         locations.reserve(blocks * 5);
         locations.push_back({params.x, params.y, params.z});
@@ -77,7 +77,7 @@ namespace voxels::world::feature {
                 continue;
             }
 
-            block::Block mineral = GetRandomMineral(params.chunk, location.x, location.y, location.z);
+            block::Block mineral = GetRandomMineral(params.id, location.x, location.y, location.z);
             params.region.Set(location.x, location.y, location.z, mineral);
 
             blocks--;

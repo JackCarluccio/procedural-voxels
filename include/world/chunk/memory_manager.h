@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <vector>
 
-// #include "world/block/block.h"
 #include "world/chunk/block_array.h"
 
 namespace voxels::world::chunk {

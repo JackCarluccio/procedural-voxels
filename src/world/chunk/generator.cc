@@ -35,9 +35,9 @@ namespace voxels::world::chunk {
         generation::PerlinNoise2D humidity_noise(1.0f / 256.0f, 3, 0.5f, 2.0f);
 
         // Generates a height map. A height of 0 corresponds to one block of terrain
-        void GenerateHeightMap(const Chunk& chunk, uint8_t* height_map) noexcept {
-            float chunk_world_x = static_cast<float>(chunk.GetPosition().x * Chunk::WIDTH);
-            float chunk_world_z = static_cast<float>(chunk.GetPosition().y * Chunk::WIDTH);
+        void GenerateHeightMap(Id id, uint8_t* height_map) noexcept {
+            float chunk_world_x = static_cast<float>(id.GetWorldX());
+            float chunk_world_z = static_cast<float>(id.GetWorldZ());
             alignas(64) float noise_map[BlockArray::SLICE_VOLUME] {};
     
             continentalness_noise_sampler.SampleMap(noise_map, chunk_world_x, chunk_world_z);
@@ -52,9 +52,9 @@ namespace voxels::world::chunk {
             }
         }
 
-        biome::Biome GetBiomeAt(const Chunk& chunk, int x, int z) noexcept {
-            float world_x = static_cast<float>(chunk.GetPosition().x * Chunk::WIDTH + x);
-            float world_z = static_cast<float>(chunk.GetPosition().y * Chunk::WIDTH + z);
+        biome::Biome GetBiomeAt(Id id, int x, int z) noexcept {
+            float world_x = static_cast<float>(id.GetWorldX() + x);
+            float world_z = static_cast<float>(id.GetWorldZ() + z);
 
             float temperature = temperature_noise.Sample(world_x, world_z);
             float humidity = humidity_noise.Sample(world_x, world_z);
@@ -66,16 +66,15 @@ namespace voxels::world::chunk {
             return biome::DetermineBiome(biome_params);
         }
 
-        void GenerateBiomeMap(const Chunk& chunk, biome::Biome* biome_map) noexcept {
-            for (int x = 0; x < Chunk::WIDTH; x++) {
-                for (int z = 0; z < Chunk::WIDTH; z++) {
-                    biome_map[z + x * Chunk::WIDTH] = GetBiomeAt(chunk, x, z);
+        void GenerateBiomeMap(Id id, biome::Biome* biome_map) noexcept {
+            for (int x = 0; x < Id::WIDTH; x++) {
+                for (int z = 0; z < Id::WIDTH; z++) {
+                    biome_map[z + x * Id::WIDTH] = GetBiomeAt(id, x, z);
                 }
             }
         }
     
-        void FillChunk(Chunk& chunk, const uint8_t* height_map) noexcept {
-            auto& blocks = chunk.GetBlockArray();
+        void FillChunk(BlockArray& blocks, const uint8_t* height_map) noexcept {
             // Since block layout follows [y][x][z], we can fill all blocks up to the minimum terrain height with stone.
             int min_height = *std::min_element(height_map, height_map + BlockArray::SLICE_VOLUME);
             std::memset(
@@ -88,12 +87,12 @@ namespace voxels::world::chunk {
             std::memset(
                 blocks.Data() + (min_height + 1) * BlockArray::SLICE_VOLUME,
                 static_cast<int>(block::Block::Air),
-                (Chunk::HEIGHT - (min_height + 1)) * BlockArray::SLICE_VOLUME
+                (Id::HEIGHT - (min_height + 1)) * BlockArray::SLICE_VOLUME
             );
 
-            for (int x = 0; x < Chunk::WIDTH; x++) {
-                for (int z = 0; z < Chunk::WIDTH; z++) {
-                    int terrainHeight = height_map[z + x * Chunk::WIDTH];
+            for (int x = 0; x < Id::WIDTH; x++) {
+                for (int z = 0; z < Id::WIDTH; z++) {
+                    int terrainHeight = height_map[z + x * Id::WIDTH];
                     for (int y = min_height + 1; y <= terrainHeight; y++) {
                         blocks.Set(x, y, z, block::Block::Stone);
                     }
@@ -101,13 +100,12 @@ namespace voxels::world::chunk {
             }
         }
 
-        void DecorateSurfaceBlocks(Chunk& chunk, const uint8_t* height_map, const biome::Biome* biome_map) noexcept {
-            auto& blocks = chunk.GetBlockArray();
-            for (int x = 0; x < Chunk::WIDTH; x++) {
-                for (int z = 0; z < Chunk::WIDTH; z++) {
-                    int surface_level = height_map[z + x * Chunk::WIDTH];
-                    block::Block surface_block = biome::GetSurfaceBlock(biome_map[z + x * Chunk::WIDTH]);
-                    block::Block subsurface_block = biome::GetSubsurfaceBlock(biome_map[z + x * Chunk::WIDTH]);
+        void DecorateSurfaceBlocks(BlockArray& blocks, const uint8_t* height_map, const biome::Biome* biome_map) noexcept {
+            for (int x = 0; x < Id::WIDTH; x++) {
+                for (int z = 0; z < Id::WIDTH; z++) {
+                    int surface_level = height_map[z + x * Id::WIDTH];
+                    block::Block surface_block = biome::GetSurfaceBlock(biome_map[z + x * Id::WIDTH]);
+                    block::Block subsurface_block = biome::GetSubsurfaceBlock(biome_map[z + x * Id::WIDTH]);
                     blocks.Set(x, surface_level - 0, z, surface_block);
                     blocks.Set(x, surface_level - 1, z, subsurface_block);
                     blocks.Set(x, surface_level - 2, z, subsurface_block);
@@ -130,12 +128,13 @@ namespace voxels::world::chunk {
 
         void DecorateFeatures(
             Region& region,
-            const Chunk& chunk,
+            Id id,
+            BlockArray& blocks,
             const uint8_t* height_map,
             const biome::Biome* biome_map,
             const std::vector<biome::Biome>& biomes
         ) noexcept {
-            generation::SquirrelRNG rng(generation::hash::ChunkHash(chunk.GetX(), chunk.GetZ()));
+            generation::SquirrelRNG rng(generation::hash::ChunkHash(id.GetX(), id.GetZ()));
 
             for (auto biome : biomes) {
                 const auto& feature_commands = biome::biome_data[static_cast<int>(biome)].feature_commands;
@@ -143,17 +142,25 @@ namespace voxels::world::chunk {
                     std::poisson_distribution<int> poisson(command.average_count);
                     int count = poisson(rng);
                     for (int i = 0; i < count; i++) {
-                        int x = rng() % Chunk::WIDTH;
-                        int z = rng() % Chunk::WIDTH;
+                        int x = rng() % Id::WIDTH;
+                        int z = rng() % Id::WIDTH;
 
-                        biome::Biome attempt_biome = biome_map[z + x * Chunk::WIDTH];
+                        biome::Biome attempt_biome = biome_map[z + x * Id::WIDTH];
                         if (attempt_biome != biome) {
                             continue;
                         }
 
-                        int y = height_map[z + x * Chunk::WIDTH] + 1;
-                        if (command.feature->CanGenerate(region, chunk, x, y, z)) {
-                            command.feature->Generate(region, chunk, x, y, z);
+                        int y = height_map[z + x * Id::WIDTH] + 1;
+                        feature::Params params{
+                            .region = region,
+                            .id = id,
+                            .blocks = blocks,
+                            .x = x,
+                            .y = y,
+                            .z = z
+                        };
+                        if (command.feature->CanGenerate(params)) {
+                            command.feature->Generate(params);
                         }
                     }
                 }
@@ -166,23 +173,23 @@ namespace voxels::world::chunk {
         biome::InitBiomeData();
     }
 
-    void Generator::Shape(Chunk& chunk) noexcept {
+    void Generator::Shape(Id id, BlockArray& blocks) const noexcept {
         alignas(64) uint8_t height_map[BlockArray::SLICE_VOLUME];
-        GenerateHeightMap(chunk, height_map);
-        FillChunk(chunk, height_map);
+        GenerateHeightMap(id, height_map);
+        FillChunk(blocks, height_map);
     }
 
-    void Generator::Decorate(Chunk& chunk, Region& region) const noexcept {
+    void Generator::Decorate(Id id, BlockArray& blocks, Region& region) const noexcept {
         alignas(64) uint8_t height_map[BlockArray::SLICE_VOLUME];
-        GenerateHeightMap(chunk, height_map);
+        GenerateHeightMap(id, height_map);
         
         alignas(64) biome::Biome biome_map[BlockArray::SLICE_VOLUME];
-        GenerateBiomeMap(chunk, biome_map);
+        GenerateBiomeMap(id, biome_map);
 
-        DecorateSurfaceBlocks(chunk, height_map, biome_map);
+        DecorateSurfaceBlocks(blocks, height_map, biome_map);
 
         const auto unique_biomes = GetUniqueBiomes(biome_map);
-        DecorateFeatures(region, chunk, height_map, biome_map, unique_biomes);
+        DecorateFeatures(region, id, blocks, height_map, biome_map, unique_biomes);
     }
 
 }
