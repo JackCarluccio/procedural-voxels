@@ -55,11 +55,9 @@ main.cc
         ├─ Queue
         ├─ Generator
         ├─ Mesher
-        └─ Chunks
-            └─ Chunk
-                ├─ Mesh
-                ├─ Stage
-                └─ BlockData
+        ├─ Stages
+        ├─ BlockData
+        └─ Meshes
 ```
 
 #### Game Loop
@@ -71,19 +69,12 @@ while (!window_->ShouldClose() && !input_manager_->ShouldClose()) {
     - glfwPollEvents();
     - window_->HasChangedSize();
     - input_manager_->Update();
-      - ProcessCameraMovement();
-      - ProcessCameraRotation();
     - chunk_manager_->Update();
       - chunk_queue_.Update();
       - DeleteChunks();
-      - GenerateChunks();
+      - CreateChunks();
   - Application::Draw();
     - Renderer::Draw();
-      - glClear();
-      - shader_program->Use();
-      - glBindTexture();
-      - chunk_mesh->Bind();
-      - glDrawElements();
     - Window::SwapBuffers();
 
 }
@@ -92,6 +83,7 @@ while (!window_->ShouldClose() && !input_manager_->ShouldClose()) {
 ## Performance
 
 The following timings were benchmarked on my laptop with these specs and flags:
+* OS: Arch Linux
 * CPU: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
 * GPU: Intel Corporation TigerLake-LP GT2 [Iris Xe Graphics]
 * Memory: 8GB DDR4 3200Mhz

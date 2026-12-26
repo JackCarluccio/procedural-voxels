@@ -6,7 +6,6 @@
 #include "graphics/mesh.h"
 #include "graphics/shader_program.h"
 #include "util/frustum.h"
-#include "world/chunk/chunk.h"
 
 #include <memory>
 
@@ -62,7 +61,7 @@ namespace voxels::graphics {
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST); // Keep pixels crisp when magnified
     }
 
-    void Renderer::Draw(const Scene& scene, const std::unordered_map<glm::ivec2, std::unique_ptr<world::chunk::Chunk>, voxels::util::IVec2Hash>& chunks) {
+    void Renderer::Draw(const Scene& scene, world::chunk::Manager& chunk_manager) {
         Color sky_color = scene.GetSkybox().GetColor();
         glClearColor(sky_color.GetR(), sky_color.GetG(), sky_color.GetB(), sky_color.GetA());
 
@@ -76,23 +75,23 @@ namespace voxels::graphics {
 
         const util::Frustum frustum = scene.GetCamera().GetFrustum(proj_view);
 
-        for (const auto& [position, chunk] : chunks) {
-            auto& chunk_mesh = chunk->GetMesh();
+        for (auto it = chunk_manager.MeshesBegin(); it != chunk_manager.MeshesEnd(); ++it) {
+            auto& chunk_mesh = *it;
             if (!chunk_mesh) {
                 continue;
             }
 
-            const util::AABB aabb = chunk->GetAABB();
-            if (!frustum.ContainsAABB(aabb)) {
+            auto i = std::distance(chunk_manager.MeshesBegin(), it);
+            auto id = chunk_manager.IndexToId(i);
+            if (!frustum.ContainsAABB(id.GetAABB())) {
                 continue;
             }
-            
-            shader_program->SetUniform2i("chunk_world_position", position.x * world::chunk::Chunk::WIDTH, position.y * world::chunk::Chunk::WIDTH);
-            
+
+            shader_program->SetUniform2i("chunk_world_position", id.GetWorldX(), id.GetWorldZ());
+
             chunk_mesh->Bind();
             glDrawElements(GL_TRIANGLES, chunk_mesh->GetIndexCount(), GL_UNSIGNED_SHORT, nullptr);
         }
-
     }
 
 }

@@ -15,8 +15,8 @@
 
 namespace voxels::application {
 
-    Application::Application(const Settings& settings)
-        : settings_(settings),
+    Application::Application()
+        : settings_(ReadSettingsFile("data/settings.json")),
         start_time_(std::chrono::steady_clock::now())
     {
         InitGLFW();
@@ -30,7 +30,7 @@ namespace voxels::application {
 
         renderer_ = std::make_unique<graphics::Renderer>();
         input_manager_ = std::make_unique<input::InputManager>(settings_, window_->GetGLFWwindow(), scene_->GetCamera());
-        chunk_manager_ = std::make_unique<world::chunk::Manager>(&scene_->GetCamera());
+        chunk_manager_ = std::make_unique<world::chunk::Manager>(&scene_->GetCamera(), settings_.user_settings.world_radius);
     }
 
     Application::~Application() {
@@ -75,7 +75,7 @@ namespace voxels::application {
     }
 
     void Application::Draw() {
-        renderer_->Draw(*scene_, chunk_manager_->GetMap());
+        renderer_->Draw(*scene_, *chunk_manager_);
         window_->SwapBuffers();
     }
 
@@ -109,7 +109,7 @@ namespace voxels::application {
             this,
             mode->width,
             mode->height,
-            settings_.app_settings.title,
+            "Voxels",
             primary_monitor
         );
         window_->MakeContextCurrent();
@@ -129,6 +129,7 @@ namespace voxels::application {
             0.1f,
             5000.0f
         );
+        camera.SetPosition(glm::vec3(0.0f, 250.0f, 0.0f));
 
         graphics::Skybox skybox(graphics::Color(143, 217, 251));
 

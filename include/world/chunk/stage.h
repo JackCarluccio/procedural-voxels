@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstdint>
+
 namespace voxels::world::chunk {
 
-    enum class Stage {
+    enum class Stage : std::uint8_t {
         Empty = 0,
         Shaped,
         Decorated,

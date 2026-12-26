@@ -19,13 +19,13 @@ namespace voxels::world::feature {
             block::Block::Granite
         };
 
-        block::Block GetRandomMineral(const chunk::Chunk& chunk, int x, int y, int z) noexcept {
-            uint32_t hash = generation::hash::FeatureHash(x + chunk.GetWorldX(), y, z + chunk.GetWorldZ());
+        block::Block GetRandomMineral(chunk::Id id, int x, int y, int z) noexcept {
+            uint32_t hash = generation::hash::FeatureHash(x + id.GetWorldX(), y, z + id.GetWorldZ());
             return mineral_blocks[static_cast<int>(hash % mineral_blocks.size())];
         }
 
-        int GetBlockCount(const chunk::Chunk& chunk, int x, int z) noexcept {
-            uint32_t hash = generation::hash::FeatureHash(x + chunk.GetWorldX(), z + chunk.GetWorldZ());
+        int GetBlockCount(chunk::Id id, int x, int z) noexcept {
+            uint32_t hash = generation::hash::FeatureHash(x + id.GetWorldX(), z + id.GetWorldZ());
             return 3 + static_cast<int>(hash % 30);
         }
 
@@ -34,9 +34,9 @@ namespace voxels::world::feature {
         };
 
         bool IsValidLocation(const chunk::Region& region, int x, int y, int z) noexcept {
-            return region.IsInBounds(x, y, z) &&
-                region.GetBlock(x, y, z) == block::Block::Air &&
-                y > 0 && region.GetBlock(x, y - 1, z) != block::Block::Air;
+            return region.InBounds(x, y, z) &&
+                region.Get(x, y, z) == block::Block::Air &&
+                y > 0 && region.Get(x, y - 1, z) != block::Block::Air;
         }
 
         Location TakeRandomLocation(std::vector<Location>& locations, int x, int z, int blocks) noexcept {
@@ -61,24 +61,24 @@ namespace voxels::world::feature {
 
     }
 
-    bool MineralPile::CanGenerate(const chunk::Region& region, const chunk::Chunk& /*chunk*/, int x, int y, int z) const noexcept {
-        return IsValidLocation(region, x, y, z);
+    bool MineralPile::CanGenerate(const Params& params) const noexcept {
+        return IsValidLocation(params.region, params.x, params.y, params.z);
     }
 
-    void MineralPile::Generate(chunk::Region& region, const chunk::Chunk& chunk, int x, int y, int z) const noexcept {
-        int blocks = GetBlockCount(chunk, x, z);
+    void MineralPile::Generate(Params& params) const noexcept {
+        int blocks = GetBlockCount(params.id, params.x, params.z);
         std::vector<Location> locations;
         locations.reserve(blocks * 5);
-        locations.push_back({x, y, z});
+        locations.push_back({params.x, params.y, params.z});
 
         while (blocks > 0 && !locations.empty()) {
-            Location location = TakeRandomLocation(locations, x, z, blocks);
-            if (!IsValidLocation(region, location.x, location.y, location.z)) {
+            Location location = TakeRandomLocation(locations, params.x, params.z, blocks);
+            if (!IsValidLocation(params.region, location.x, location.y, location.z)) {
                 continue;
             }
 
-            block::Block mineral = GetRandomMineral(chunk, location.x, location.y, location.z);
-            region.SetBlock(location.x, location.y, location.z, mineral);
+            block::Block mineral = GetRandomMineral(params.id, location.x, location.y, location.z);
+            params.region.Set(location.x, location.y, location.z, mineral);
 
             blocks--;
             AddNeighboringLocations(locations, location);
